@@ -59,6 +59,10 @@ export const T: Record<string, Diccionario> = {
   explorar:          { es: 'Explorar', en: 'Explore', pt: 'Explorar', fr: 'Explorer', de: 'Entdecken' },
   transporte:        { es: 'Transporte', en: 'Transport', pt: 'Transporte', fr: 'Transport', de: 'Transport' },
   ver_todo:          { es: 'Ver todo', en: 'See all', pt: 'Ver tudo', fr: 'Tout voir', de: 'Alle ansehen' },
+  /* El encabezado del bloque que, dentro de una categoria, muestra el
+     resto de su seccion: «Mas en Comer y beber». El numero va ANTES del
+     nombre en ningun idioma — la frase se arma «Mas en» + seccion. */
+  mas_en:            { es: 'Más en', en: 'More in', pt: 'Mais em', fr: 'Plus dans', de: 'Mehr in' },
   /* La pastilla que quita el filtro en un listado: «Todos 12». */
   todos:             { es: 'Todos', en: 'All', pt: 'Todos', fr: 'Tous', de: 'Alle' },
   verificado:        { es: 'Verificado', en: 'Verified', pt: 'Verificado', fr: 'Vérifié', de: 'Verifiziert' },

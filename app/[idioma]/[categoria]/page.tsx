@@ -164,16 +164,36 @@ export default async function Listado({ params }: { params: Parametros }) {
      Lo mismo para la sección: una tour cuya principal es «Tours de aventura»
      y que además está en «Puentes colgantes» pertenece a las dos secciones. */
   const seccionDe = new Map(categorias.map((c) => [c.categoria_id, c.seccion]));
-  const deLaSeccion = todas.filter((f) =>
-    f.categorias.some((id) => seccionDe.get(id) === vista.seccion));
-
-  const fichas = (vista.categoriaId
-    ? todas.filter((f) => f.categorias.includes(vista.categoriaId!))
-    : deLaSeccion
-  ).sort((a: EnElDirectorio, b: EnElDirectorio) =>
+  const porRelevancia = (a: EnElDirectorio, b: EnElDirectorio) =>
     Number(b.es_destacado) - Number(a.es_destacado) ||
-    (b.promedio_calificacion ?? 0) - (a.promedio_calificacion ?? 0)
-  );
+    (b.promedio_calificacion ?? 0) - (a.promedio_calificacion ?? 0);
+
+  /* Se ordena UNA vez, y de ahi salen los dos bloques. Asi `fichas` y
+     `resto` son exactamente la seccion partida en dos: sin solapes —nadie
+     sale dos veces— y sin huecos —nadie se queda afuera—. */
+  const deLaSeccion = todas
+    .filter((f) => f.categorias.some((id) => seccionDe.get(id) === vista.seccion))
+    .sort(porRelevancia);
+
+  const fichas = vista.categoriaId
+    ? deLaSeccion.filter((f) => f.categorias.includes(vista.categoriaId!))
+    : deLaSeccion;
+
+  /*
+   * EL RESTO DE LA SECCION, DEBAJO. Tony, viendo «Restaurantes · 1 lugar»:
+   * «en restaurantes mejor salgan todos y luego se pueda filtrar». Entrar a
+   * una categoria con un solo lugar se siente como un sitio vacio.
+   *
+   * ⚠️ POR QUE VA EN UN BLOQUE APARTE Y NO MEZCLADO. Mezclados, estas seis
+   * direcciones —las cinco categorias de comer y la seccion— mostrarian el
+   * MISMO listado de doce. Google se queda con una sola y las otras cinco
+   * dejan de contar; «restaurantes en La Fortuna» perderia su pagina. Con el
+   * bloque aparte, la pantalla tiene las doce tarjetas que pidio Tony y
+   * arriba sigue habiendo una pagina que es sobre Restaurantes y nada mas.
+   */
+  const resto = vista.categoriaId
+    ? deLaSeccion.filter((f) => !f.categorias.includes(vista.categoriaId!))
+    : [];
 
   const hermanas = categorias.filter((c) => c.seccion === vista.seccion && c.total > 0);
   const babosaSeccion = babosaDeSeccion(vista.seccion, idioma);
@@ -256,6 +276,26 @@ export default async function Listado({ params }: { params: Parametros }) {
               <h3>{vista.titulo}</h3>
               <p>{t('sin_lugares', idioma)}</p>
             </div>
+          )}
+
+          {/* «Mas en Comer y beber» — el resto de la seccion. El encabezado
+              es el mismo patron que la portada, y el conteo va en el enlace
+              porque lleva a la lista completa. */}
+          {conTodos && resto.length > 0 && (
+            <>
+              <div className="cabecera-seccion" style={{ marginTop: 62 }}>
+                <div>
+                  <span className="rotulo">{t('mas_en', idioma)}</span>
+                  <h2>{t(vista.seccion, idioma)}</h2>
+                </div>
+                <Link className="enlace-mas" href={rutaTodos}>
+                  {resto.length} {lugares(resto.length, idioma)} →
+                </Link>
+              </div>
+              <div className="rejilla">
+                {resto.map((n) => <TarjetaNegocio key={n.id} negocio={n} idioma={idioma} />)}
+              </div>
+            </>
           )}
         </div>
       </section>
