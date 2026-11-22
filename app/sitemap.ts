@@ -3,7 +3,7 @@ import { destinoActual, categoriasDe, negociosDe } from '@/lib/destino';
 import { guiasDe } from '@/lib/blog';
 import { experienciasDe } from '@/lib/experiencias';
 import { babosasDeToursPublicadas } from '@/lib/directorio';
-import { PAGINAS_DE_ETIQUETA } from '@/lib/paginas-de-etiqueta';
+import { paginasDeEtiquetaDe } from '@/lib/paginas-de-etiqueta';
 import type { Idioma } from '@/lib/idiomas';
 import { BABOSA_DE_SECCION, babosaDeSeccion, MINIMO_CATEGORIAS_PARA_PAGINA } from '@/lib/secciones';
 
@@ -77,8 +77,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   /* Las páginas de etiqueta: «Hoteles con vista al volcán». Cada una con sus
      hermanas de idioma declaradas, que es lo único que evita que las tres
-     compitan entre ellas por la misma búsqueda en tres idiomas. */
-  for (const pagina of PAGINAS_DE_ETIQUETA) {
+     compitan entre ellas por la misma búsqueda en tres idiomas.
+     Con la función apagada esto no da ni una vuelta: declararle a Google una
+     dirección que responde 404 es peor que no declararla. */
+  for (const pagina of paginasDeEtiquetaDe(destino)) {
     for (const idioma of idiomas) {
       const babosa = pagina.babosas[idioma];
       if (!babosa) continue;

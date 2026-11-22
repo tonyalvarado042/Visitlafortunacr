@@ -7,6 +7,9 @@ import { editarDestino, eliminarCanal, guardarCanal, crearCupon, prenderCupon, c
 import { LanzarDestino } from './LanzarDestino';
 import { NOMBRE_PROPIO, t, type Idioma } from '@/lib/idiomas';
 import { TEXTOS_DEL_SITIO, CLAVES_CONFIGURABLES, campoDeTexto } from '@/lib/textos-del-sitio';
+/* La lista CRUDA, sin pasar por la compuerta: esta pantalla tiene que poder
+   mostrar qué se prendería justamente cuando está apagado. */
+import { PAGINAS_DE_ETIQUETA } from '@/lib/paginas-de-etiqueta';
 
 export const dynamic = 'force-dynamic';
 
@@ -337,6 +340,78 @@ export default async function PaginaAjustes() {
             {esAdmin && <div className="campo ancho"><BotonAccion>Guardar los textos</BotonAccion></div>}
           </form>
         </div>
+
+        {/* LAS PÁGINAS DE ETIQUETA. Formulario aparte con su propio `grupo`,
+            por lo mismo que las reservas: una casilla sin marcar NO viaja en el
+            FormData, así que compartir formulario con otra cosa significa que
+            guardar esa otra cosa apaga esto por ausencia. */}
+        <h2>Páginas de etiqueta{' '}
+          <small>{d.paginas_etiqueta_activas
+            ? `${PAGINAS_DE_ETIQUETA.length} páginas encendidas`
+            : 'apagadas, esas direcciones dan 404'}</small></h2>
+        <p className="gris" style={{ fontSize: 13, lineHeight: 1.6, marginTop: 0 }}>
+          Juntan los lugares de una sección que comparten una etiqueta:
+          «Hoteles con vista al volcán» son los de <strong>Dónde dormir</strong> que
+          tienen la etiqueta <strong>Vista al volcán</strong>. Existen para calzar
+          con lo que alguien escribe en Google, que una categoría no hace.
+        </p>
+        <p className="gris" style={{ fontSize: 13, lineHeight: 1.6 }}>
+          Apagadas, el sitio queda <strong>igual que hoy</strong>: estas direcciones
+          dan 404, no sale ningún atajo en el directorio y no entran al mapa del
+          sitio. Encendidas aparecen las tres en cada idioma, con su atajo en la
+          página de la sección — sin un enlace que lleve a ellas, nadie las
+          encuentra navegando y Google casi no les da valor.
+        </p>
+        <form action={editarDestino} className="campos">
+          <input type="hidden" name="grupo" value="etiquetas" />
+          <div className="campo ancho"><label>
+            <input type="checkbox" name="paginas_etiqueta_activas" value="1"
+                   defaultChecked={d.paginas_etiqueta_activas} disabled={!esAdmin} />
+            {' '}<strong>Páginas de etiqueta encendidas</strong></label>
+            <small>
+              Cuáles son vive en el código (<code>lib/paginas-de-etiqueta.ts</code>) y
+              no en esta pantalla, a propósito: cada una pide un nombre escrito a mano
+              en cada idioma, y una etiqueta con tres lugares hace una página flaca que
+              compite con las otras por la misma búsqueda. Hay 18 etiquetas que
+              calificarían; estas son las que achican la lista de verdad.
+            </small>
+          </div>
+
+          <div className="campo ancho">
+            <table className="tabla">
+              <thead><tr><th>Página</th><th>Sección</th><th>Etiqueta</th><th>Direcciones</th></tr></thead>
+              <tbody>
+                {PAGINAS_DE_ETIQUETA.map((pag) => (
+                  <tr key={pag.etiqueta}>
+                    <td className="fuerte">{pag.titulo.es}</td>
+                    <td>{t(pag.seccion, 'es')}</td>
+                    <td className="gris">{pag.etiqueta}</td>
+                    <td style={{ fontSize: 12.5, lineHeight: 1.8 }}>
+                      {((d.idiomas ?? []) as Idioma[]).filter((i) => pag.babosas[i]).map((i) => (
+                        <div key={i}>
+                          {/* Enlace SOLO si están encendidas. Un botón que se sabe
+                              de antemano que va a dar 404 no se ofrece: se
+                              muestra la dirección y se dice por qué no abre. */}
+                          {d.paginas_etiqueta_activas
+                            ? <a href={`https://${d.dominio}/${i}/${pag.babosas[i]}`}
+                                 target="_blank" rel="noopener noreferrer">/{i}/{pag.babosas[i]}</a>
+                            : <span className="gris">/{i}/{pag.babosas[i]}</span>}
+                        </div>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!d.paginas_etiqueta_activas && (
+              <small>Las direcciones no son enlaces porque todavía no existen.</small>
+            )}
+          </div>
+
+          {/* El botón dice QUÉ guarda, como los otros nueve de esta pantalla:
+              un «Guardar» pelado entre diez formularios no dice cuál. */}
+          {esAdmin && <div className="campo ancho"><BotonAccion>Guardar las páginas de etiqueta</BotonAccion></div>}
+        </form>
 
         <h2>Motor de reservas <small>apagado, el sitio es un directorio</small></h2>
         <p className="gris" style={{ fontSize: 13, lineHeight: 1.6, marginTop: 0 }}>

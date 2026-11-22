@@ -103,7 +103,7 @@ async function resolver(
    * datos de Tony y pueden llamarse como sea; estas direcciones las escribo
    * yo y las puedo cambiar en un minuto. Si alguna vez chocaran, gana la
    * suya. Ver lib/paginas-de-etiqueta.ts. */
-  const porEtiqueta = paginaDeEtiquetaPorBabosa(babosa, idioma);
+  const porEtiqueta = paginaDeEtiquetaPorBabosa(destino, babosa, idioma);
   if (porEtiqueta) {
     return {
       titulo: porEtiqueta.titulo[idioma] ?? porEtiqueta.titulo.es ?? '',
@@ -173,7 +173,7 @@ export async function generateMetadata({ params }: { params: Parametros }): Prom
        directorio entero más la consulta de la etiqueta en CADA carga, y un
        número no vale eso. El de las otras páginas sale de datos que ya
        estaban pedidos. */
-    const etiq = paginaDeEtiquetaPorBabosa(categoria, idioma);
+    const etiq = paginaDeEtiquetaPorBabosa(destino, categoria, idioma);
     if (etiq) {
       const nombre = etiq.titulo[idioma] ?? etiq.titulo.es ?? '';
       return {
@@ -251,7 +251,7 @@ export default async function Listado({ params }: { params: Parametros }) {
      páginas de etiqueta. Dentro de UNA categoría no: ahí el visitante ya
      eligió «Hoteles», y ofrecerle «Hoteles con piscina» lo sacaría de su
      filtro sin avisarle. Y solo los que existen en este idioma. */
-  const atajos = (vista.categoriaId === null ? paginasDeLaSeccion(vista.seccion) : [])
+  const atajos = (vista.categoriaId === null ? paginasDeLaSeccion(destino, vista.seccion) : [])
     .filter((a) => Boolean(a.babosas[idioma]));
 
   return (

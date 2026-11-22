@@ -36,6 +36,25 @@ import type { Alterna } from './seo';
  * Para agregar una: que la etiqueta tenga nombre en los tres idiomas (ya lo
  * tienen las 18) y que el cruce con la sección deje al menos ~8 lugares. Con
  * menos, la página nace flaca y es peor que no tenerla.
+ *
+ * ────────────────────────────────────────────────────────────────────────────
+ * ⚠️ ESTA FUNCIÓN SE PRENDE Y SE APAGA, Y NACE APAGADA.
+ *
+ * `dst_destino.paginas_etiqueta_activas`, que se marca en Ajustes. Apagada:
+ * estas direcciones dan 404, no sale ningún atajo en el directorio y no entran
+ * al mapa del sitio. El sitio queda exactamente como antes de que esto
+ * existiera — desplegar el código no estrena nueve direcciones por su cuenta.
+ *
+ * ⚠️ POR QUÉ LA COMPUERTA ESTÁ ACÁ Y NO EN CADA PANTALLA.
+ * Las tres funciones de abajo EXIGEN el destino, aunque para buscar en una
+ * lista estática no les haga falta. Es a propósito: así el interruptor se lee
+ * en un solo lugar y **una pantalla nueva no puede olvidarse de preguntar**.
+ * Un `if (destino.paginas_etiqueta_activas)` repartido en cuatro archivos es
+ * un quinto archivo que alguien escribe sin el `if`, y entonces la función
+ * apagada se asoma por una rendija.
+ *
+ * Y si la columna no existiera todavía en la base, `undefined` es falso: la
+ * función queda apagada, que es hacia donde hay que fallar.
  */
 export type PaginaDeEtiqueta = {
   /** La sección con la que se cruza: solo salen lugares de ella. */
@@ -97,7 +116,19 @@ export const PAGINAS_DE_ETIQUETA: PaginaDeEtiqueta[] = [
 ];
 
 /**
- * Qué página de etiqueta es esta babosa, en este idioma. `null` si ninguna.
+ * Las páginas de etiqueta que este destino tiene ENCENDIDAS.
+ *
+ * Es la única puerta: todo lo de abajo pasa por aquí, y el mapa del sitio
+ * también. Apagado el interruptor devuelve una lista vacía, y entonces no hay
+ * nada que resolver, nada que enlazar y nada que declarar.
+ */
+export function paginasDeEtiquetaDe(destino: Destino): readonly PaginaDeEtiqueta[] {
+  return destino.paginas_etiqueta_activas ? PAGINAS_DE_ETIQUETA : [];
+}
+
+/**
+ * Qué página de etiqueta es esta babosa, en este idioma. `null` si ninguna
+ * —o si la función está apagada, que es lo mismo visto desde afuera: 404.
  *
  * ⚠️ QUIEN LLAMA TIENE QUE HABER BUSCADO PRIMERO entre las categorías y las
  * secciones, en ese orden. Es la misma regla que ya rige para las secciones:
@@ -106,11 +137,18 @@ export const PAGINAS_DE_ETIQUETA: PaginaDeEtiqueta[] = [
  * una categoría se llamara `hoteles-con-piscina`, esa categoría tiene que
  * seguir abriendo y la que se queda sin página es esta.
  */
-export function paginaDeEtiquetaPorBabosa(babosa: string, idioma: Idioma): PaginaDeEtiqueta | null {
-  return PAGINAS_DE_ETIQUETA.find((p) => p.babosas[idioma] === babosa) ?? null;
+export function paginaDeEtiquetaPorBabosa(
+  destino: Destino, babosa: string, idioma: Idioma,
+): PaginaDeEtiqueta | null {
+  return paginasDeEtiquetaDe(destino).find((p) => p.babosas[idioma] === babosa) ?? null;
 }
 
-/** La misma página en los idiomas en los que existe Y el destino tiene encendidos. */
+/**
+ * La misma página en los idiomas en los que existe Y el destino tiene encendidos.
+ *
+ * Esta NO vuelve a mirar el interruptor: solo se llama con una página que ya
+ * salió de las dos de arriba, y con la función apagada no sale ninguna.
+ */
 export function rutasDePaginaDeEtiqueta(destino: Destino, pagina: PaginaDeEtiqueta): Alterna[] {
   return destino.idiomas
     .map((idioma) => ({ idioma, babosa: pagina.babosas[idioma] }))
@@ -119,6 +157,6 @@ export function rutasDePaginaDeEtiqueta(destino: Destino, pagina: PaginaDeEtique
 }
 
 /** Las páginas de esta sección, para pintarlas como atajos en su listado. */
-export function paginasDeLaSeccion(seccion: string): PaginaDeEtiqueta[] {
-  return PAGINAS_DE_ETIQUETA.filter((p) => p.seccion === seccion);
+export function paginasDeLaSeccion(destino: Destino, seccion: string): PaginaDeEtiqueta[] {
+  return paginasDeEtiquetaDe(destino).filter((p) => p.seccion === seccion);
 }

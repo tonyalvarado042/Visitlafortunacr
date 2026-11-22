@@ -77,6 +77,14 @@ export async function editarDestino(datos: FormData) {
       menu_destacado_tipo: vale ? tipo : 'ninguno',
       menu_destacado_babosa: vale ? babosa : null,
     };
+  } else if (grupo === 'etiquetas') {
+    /* El interruptor de las páginas de etiqueta, SOLO. Su propio grupo por lo
+       mismo que las reservas: una casilla sin marcar no viaja en el FormData,
+       así que si viajara con otro formulario, guardar ese otro formulario la
+       apagaría por ausencia. Ver lib/paginas-de-etiqueta.ts. */
+    campos = {
+      paginas_etiqueta_activas: texto(datos, 'paginas_etiqueta_activas') === '1',
+    };
   } else if (grupo === 'reservas') {
     /* El interruptor maestro del motor de reservas, y el candado de la
        pasarela. Van en su propio grupo porque encender uno no puede

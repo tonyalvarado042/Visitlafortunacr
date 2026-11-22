@@ -94,6 +94,13 @@ export type Destino = {
   /* El interruptor maestro del motor de reservas. Apagado, el sitio es el
      directorio de siempre y el modulo no existe para nadie. */
   reservas_activas: boolean;
+  /* El interruptor de las páginas de etiqueta («Hoteles con vista al
+     volcán»). Apagado, esas direcciones dan 404, no sale ningún atajo y no
+     entran al mapa del sitio: el sitio queda igual que antes de que la
+     función existiera.
+     ⚠️ Se lee en UN solo lugar —`lib/paginas-de-etiqueta.ts`— y no en cada
+     pantalla: ver ahí por qué. */
+  paginas_etiqueta_activas: boolean;
   /* El candado que protege plata: sin pasarela probada no se le cobra a
      nadie, diga lo que diga el contrato. */
   pasarela_lista: boolean;
