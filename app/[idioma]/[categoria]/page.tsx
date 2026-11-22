@@ -10,7 +10,8 @@ import { TarjetaNegocio } from '@/componentes/TarjetaNegocio';
 import { CampoBusqueda } from '@/componentes/CampoBusqueda';
 import { alternativas, rutasDeCategoria, type Alterna } from '@/lib/seo';
 import {
-  babosaDeSeccion, seccionPorBabosa, rutasDeSeccion, MINIMO_CATEGORIAS_PARA_PAGINA,
+  babosaDeSeccion, seccionPorBabosa, seccionPorBabosaJubilada,
+  rutasDeSeccion, MINIMO_CATEGORIAS_PARA_PAGINA,
 } from '@/lib/secciones';
 
 export const dynamic = 'force-dynamic';
@@ -105,9 +106,21 @@ async function resolver(
   const aqui = enOtroIdioma ? categorias.find((c) => c.categoria_id === enOtroIdioma) : null;
   if (aqui) permanentRedirect(`/${idioma}/${aqui.babosa}`);
 
-  /* Lo mismo para las secciones: `/en/donde-comer` -> `/en/where-to-eat`. */
+  /* Lo mismo para las secciones, y en dos sentidos a la vez:
+   *
+   *   - la de OTRO idioma: `/en/donde-comer` -> `/en/where-to-eat`
+   *   - y la que esa sección TUVO y ya no: `/es/donde-comer` -> `/es/restaurantes`
+   *
+   * El segundo caso aparece cuando se le cambia la babosa a una sección. Sin
+   * esto, `/es/donde-comer` —doce lugares, meses en el sitemap— habría
+   * pasado a dar 404 el día que la sección se mudó a `/es/restaurantes`, y
+   * con el 404 se pierde justo lo que la mudanza iba a aprovechar.
+   *
+   * El bucle recorre TODOS los idiomas encendidos, el actual incluido, así
+   * que una babosa jubilada del propio idioma entra por acá sin un paso
+   * aparte. */
   for (const otro of destino.idiomas) {
-    const sec = seccionPorBabosa(babosa, otro);
+    const sec = seccionPorBabosa(babosa, otro) ?? seccionPorBabosaJubilada(babosa, otro);
     const aca = sec ? babosaDeSeccion(sec, idioma) : null;
     if (aca) permanentRedirect(`/${idioma}/${aca}`);
   }

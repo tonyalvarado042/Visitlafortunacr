@@ -34,10 +34,53 @@ export const BABOSA_DE_SECCION: Record<string, Record<Idioma, string>> = {
   que_hacer:    { es: 'que-hacer',       en: 'things-to-do', pt: 'o-que-fazer',   fr: 'a-faire',        de: 'aktivitaeten' },
   tours:        { es: 'todos-los-tours', en: 'all-tours',    pt: 'todos-os-tours', fr: 'tous-les-tours', de: 'alle-touren' },
   donde_dormir: { es: 'donde-dormir',    en: 'where-to-stay', pt: 'onde-ficar',   fr: 'ou-dormir',      de: 'unterkuenfte' },
-  comer_beber:  { es: 'donde-comer',     en: 'where-to-eat', pt: 'onde-comer',    fr: 'ou-manger',      de: 'wo-essen' },
+  /* ⚠️ COMER Y BEBER VIVE EN «RESTAURANTES», Y NO ES CAPRICHO.
+     Tony: «me parece raro que Restaurantes salga solo 1; cuando toque Todos
+     debe ir a restaurantes y la categoria debe ser otra». Tenía razón y los
+     números lo dicen: `/es/restaurantes` tenía UN lugar y `/es/donde-comer`
+     los doce. O sea que la palabra que más se busca estaba apuntando a la
+     página que menos tenía que ofrecer —y una página con una tarjeta no
+     posiciona por «restaurantes en La Fortuna», no tiene con qué—.
+     Para que esto funcione la CATEGORÍA «Restaurantes» tuvo que soltar la
+     babosa (quedó `es_visible = false`, con sus 0 lugares): acá la categoría
+     siempre le gana a la sección, así que las dos no pueden reclamarla.
+     fr y de se quedan como estaban: este destino no los tiene encendidos y
+     cambiarlos sería tocar algo que nadie puede comprobar hoy. */
+  comer_beber:  { es: 'restaurantes',    en: 'restaurants',  pt: 'restaurantes',  fr: 'ou-manger',      de: 'wo-essen' },
   explorar:     { es: 'explorar',        en: 'explore',      pt: 'explorar',      fr: 'explorer',       de: 'entdecken' },
   transporte:   { es: 'transporte',      en: 'transport',    pt: 'transporte',    fr: 'transport',      de: 'transport' },
 };
+
+/*
+ * Las babosas que una sección TUVO y ya no.
+ *
+ * Una babosa de categoría se jubila sola: vive en `dst_ruta` y ahí queda con
+ * `es_vigente = false` redirigiendo. Las de SECCIÓN viven acá, en el código,
+ * así que cambiar una mataba la dirección vieja en silencio —404 donde había
+ * una página con doce lugares, meses en el sitemap y vaya uno a saber
+ * cuántos enlaces compartidos—.
+ *
+ * Para Google **404 es «esto ya no existe» y 308 es «se mudó»**: con el 404
+ * se pierde la posición que la página tenía; con el 308 se hereda. Toda la
+ * razón de mover la sección a `/restaurantes` era quedarse con lo ganado,
+ * así que tirar `donde-comer` habría sido pagar el cambio dos veces.
+ *
+ * Se agrega acá CADA vez que se le cambie la babosa a una sección. Es una
+ * lista, no un valor: una sección puede haberse mudado más de una vez y
+ * todas las direcciones viejas tienen que seguir llevando a la de hoy.
+ */
+export const BABOSAS_JUBILADAS_DE_SECCION:
+  Record<string, Partial<Record<Idioma, string[]>>> = {
+  comer_beber: { es: ['donde-comer'], en: ['where-to-eat'], pt: ['onde-comer'] },
+};
+
+/** Qué sección TUVO esta babosa, si alguna. `null` si no la tuvo ninguna. */
+export function seccionPorBabosaJubilada(babosa: string, idioma: Idioma): string | null {
+  for (const [seccion, porIdioma] of Object.entries(BABOSAS_JUBILADAS_DE_SECCION)) {
+    if (porIdioma[idioma]?.includes(babosa)) return seccion;
+  }
+  return null;
+}
 
 /**
  * Cuántas categorías CON CONTENIDO necesita una sección para tener página.
