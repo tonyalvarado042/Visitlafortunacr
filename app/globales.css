@@ -1009,6 +1009,25 @@ input[type="date"], input[type="time"], input[type="number"], input[type="dateti
 .barra-reservar { display: none; }
 
 @media (max-width: 1000px) {
+  /* ⚠️ EL ALTO DE LA BARRA, PARA QUE EL CHAT NO SE LE PARE ENCIMA.
+     Tony, con la captura del teléfono: «el chat tapa la parte de reservar en
+     móvil». Medido en el dominio a 375px: la barra ocupa el ancho entero con
+     `z-index: 70` y el chat se le para encima con `z-index: 80`, tapando
+     264 de 375px —el 70%— y justo el lado donde está el botón. De lo que
+     sobrevive a la izquierda solo queda el precio, que es lo único que NO se
+     toca. O sea: en teléfono la tour se podía leer y no se podía comprar.
+
+     Los 69px son el alto medido (11 de relleno + 47 de contenido + 11), y el
+     `env()` es el gesto del iPhone: la barra YA lo suma en su
+     `padding-bottom`, así que si el chat no lo sumara también, en un teléfono
+     con muesca se le volvería a parar encima —que es justo el teléfono de la
+     captura—.
+
+     Vive acá, pegado a la barra, porque el número SALE de la barra: el día
+     que le cambien el relleno o el tamaño del precio, hay que volver a
+     medirlo. */
+  :root { --alto-barra-reservar: calc(69px + env(safe-area-inset-bottom, 0px)); }
+
   .barra-reservar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
     display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -1854,6 +1873,34 @@ footer { border-top: 1px solid var(--borde); padding: 32px 40px 86px; margin-top
   color: rgba(11, 11, 11, .85);
 }
 .concierge-boton:hover { transform: translateY(-2px); animation-play-state: paused; }
+
+/*
+ * EL CHAT SE SUBE POR ENCIMA DE LA BARRA DE RESERVAR, EN VEZ DE TAPARLA.
+ *
+ * `:has()` y no una clase porque la barra la pinta la FICHA y el chat lo
+ * pinta el LAYOUT: no son parientes, y el chat no tiene cómo enterarse de
+ * que la barra existe si no se le pregunta al documento. Donde no hay barra
+ * —la portada, un listado, el blog— el chat se queda donde estaba.
+ *
+ * Se repiten los `bottom` de base a propósito: el chat vale 22px arriba de
+ * 560 y 14px abajo, y el gancho 88 y 76. Sumarles la barra en cada tramo es
+ * más largo de escribir pero no deja que uno de los dos se quede atrás.
+ *
+ * ⚠️ EL PANEL ABIERTO (`.concierge`) NO SE SUBE, Y SE PROBÓ QUE NO DEBE.
+ * Se intentó: a 768×900 su borde de arriba daba `top: -11px` —el panel mide
+ * más de lo que queda al subirlo, y lo que se sale por arriba es la cabecera,
+ * donde vive el botón de cerrar—. Y no hace falta: tiene `z-index: 90`, tapa
+ * la barra igual, y cuando el chat está ABIERTO el visitante está chateando,
+ * no reservando. El problema era solo la pastilla cerrada.
+ */
+@media (max-width: 1000px) {
+  body:has(.barra-reservar) .concierge-boton { bottom: calc(22px + var(--alto-barra-reservar)); }
+  body:has(.barra-reservar) .agente-gancho   { bottom: calc(88px + var(--alto-barra-reservar)); }
+}
+@media (max-width: 560px) {
+  body:has(.barra-reservar) .concierge-boton { bottom: calc(14px + var(--alto-barra-reservar)); }
+  body:has(.barra-reservar) .agente-gancho   { bottom: calc(76px + var(--alto-barra-reservar)); }
+}
 .concierge-boton:focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; }
 .concierge-boton.oculto { opacity: 0; pointer-events: none; animation: none; }
 
