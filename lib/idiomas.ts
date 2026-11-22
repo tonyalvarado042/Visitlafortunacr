@@ -55,7 +55,18 @@ export const T: Record<string, Diccionario> = {
   que_hacer:         { es: 'Qué hacer', en: 'Things to do', pt: 'O que fazer', fr: 'À faire', de: 'Aktivitäten' },
   tours:             { es: 'Tours', en: 'Tours', pt: 'Passeios', fr: 'Excursions', de: 'Touren' },
   donde_dormir:      { es: 'Dónde dormir', en: 'Where to stay', pt: 'Onde ficar', fr: 'Où dormir', de: 'Unterkünfte' },
-  comer_beber:       { es: 'Comer y beber', en: 'Eat and drink', pt: 'Comer e beber', fr: 'Manger et boire', de: 'Essen und Trinken' },
+  /* ⚠️ «Restaurantes» y no «Comer y beber», que era lo que decía.
+     Esta clave pinta el H1, el <title> y la descripción de la página de
+     la sección, más las migas y el rótulo de su tira en la portada. Desde
+     que la sección vive en `/es/restaurantes`, dejarla en «Comer y beber»
+     era que la dirección dijera una cosa y el título otra —y en Google el
+     título pesa tanto como la dirección—. Ahora el resultado se lee
+     «Restaurantes · La Fortuna», que es la búsqueda entera.
+     Adentro hay bares y cafeterías además de restaurantes; en una guía de
+     viaje eso cabe bajo «Restaurantes» y nadie se siente engañado.
+     La barra y el pie NO cambian: usan la clave `comer` —«Comer», «Eat»—,
+     que es más corta y ahí el espacio manda. */
+  comer_beber:       { es: 'Restaurantes', en: 'Restaurants', pt: 'Restaurantes', fr: 'Restaurants', de: 'Restaurants' },
   explorar:          { es: 'Explorar', en: 'Explore', pt: 'Explorar', fr: 'Explorer', de: 'Entdecken' },
   transporte:        { es: 'Transporte', en: 'Transport', pt: 'Transporte', fr: 'Transport', de: 'Transport' },
   ver_todo:          { es: 'Ver todo', en: 'See all', pt: 'Ver tudo', fr: 'Tout voir', de: 'Alle ansehen' },
@@ -335,6 +346,15 @@ export const T: Record<string, Diccionario> = {
   desliza:           { es: 'Deslizá', en: 'Scroll', pt: 'Deslize', fr: 'Faites défiler', de: 'Scrollen' },
   nadie_se_salta:    { es: 'Lo que nadie se salta', en: 'What no one skips', pt: 'O que ninguém pula', fr: 'Ce que personne ne manque', de: 'Was niemand auslässt' },
   de_hostal_a_villa: { es: 'De hostal a villa privada', en: 'From hostel to private villa', pt: 'De hostel a villa privada', fr: 'De l auberge à la villa privée', de: 'Vom Hostel zur privaten Villa' },
+  /* El titular de la tira de comer en la portada. Antes esa tira repetía la
+     misma palabra dos veces —rótulo «Comer y beber», titular «Comer y
+     beber»— mientras sus dos hermanas sí tenían uno. Con el rótulo ya en
+     «Restaurantes» la repetición se notaba más. Mismo molde que
+     `de_hostal_a_villa`: los dos extremos de lo que hay. Y es cierto: en el
+     directorio están los casados de Comida típica y el Kappa Sushi.
+     «Casado» se queda sin traducir en todos los idiomas a propósito: es el
+     nombre del plato y las guías de viaje lo usan así. */
+  del_casado_al_sushi: { es: 'Del casado al sushi', en: 'From casado to sushi', pt: 'Do casado ao sushi', fr: 'Du casado au sushi', de: 'Vom Casado bis Sushi' },
   en_60_segundos:    { es: 'Tu viaje, en 60 segundos', en: 'Your trip, in 60 seconds', pt: 'Sua viagem, em 60 segundos', fr: 'Votre voyage, en 60 secondes', de: 'Ihre Reise, in 60 Sekunden' },
   plan_explica:      { es: 'Contanos cuándo venís, con quién y qué te gusta. Te armamos el itinerario día por día, con horarios que sí calzan y precios reales.', en: 'Tell us when you are coming, with whom and what you like. We build your day-by-day itinerary, with timings that actually work and real prices.', pt: 'Conte quando vem, com quem e do que gosta. Montamos seu roteiro dia a dia, com horários que funcionam e preços reais.', fr: 'Dites-nous quand vous venez, avec qui et ce que vous aimez. Nous construisons votre itinéraire jour par jour, avec des horaires réalistes et de vrais prix.', de: 'Sagen Sie uns wann, mit wem und was Sie mögen. Wir bauen Ihre Route Tag für Tag, mit Zeiten die passen und echten Preisen.' },
   paso_1:            { es: 'Decinos tus fechas y con quién viajás', en: 'Tell us your dates and who travels with you', pt: 'Diga suas datas e com quem viaja', fr: 'Donnez vos dates et vos compagnons', de: 'Nennen Sie Daten und Begleitung' },

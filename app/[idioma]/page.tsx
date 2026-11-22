@@ -288,7 +288,7 @@ export default async function Portada({ params, searchParams }: {
             <div className="cabecera-seccion revela">
               <div>
                 <span className="rotulo">{t('comer_beber', idioma)}</span>
-                <h2>{t('comer_beber', idioma)}</h2>
+                <h2>{t('del_casado_al_sushi', idioma)}</h2>
               </div>
               {aComer && (
                 <Link className="enlace-mas" href={aComer}>
