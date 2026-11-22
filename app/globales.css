@@ -400,6 +400,16 @@ input[type="date"], input[type="time"], input[type="number"], input[type="dateti
   margin: 0 0 12px; font-size: 11px; line-height: 14px; font-weight: 800;
   letter-spacing: .13em; text-transform: uppercase; color: var(--naranja);
 }
+.mega-columna h2 a, .plegado-cuerpo h3 a {
+  color: inherit; display: inline-flex; align-items: baseline; gap: 6px;
+  transition: color .15s;
+}
+/* .75 y no .5: medido, a .5 la flecha da 2,46:1 contra el panel —por
+   debajo del 3:1 que pide un elemento grafico— y a 11px no se ve. A .75
+   da 4,17:1 y sigue leyendose por debajo del titulo, que da 6,68:1. */
+.mega-columna h2 a span, .plegado-cuerpo h3 a span { opacity: .75; }
+.mega-columna h2 a:hover, .plegado-cuerpo h3 a:hover { color: var(--blanco); }
+.mega-columna h2 a:hover span, .plegado-cuerpo h3 a:hover span { opacity: 1; }
 .mega-columna ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .mega-columna li a {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;

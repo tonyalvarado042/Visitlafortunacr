@@ -34,7 +34,10 @@ const EN_EL_PANEL = ['que_hacer', 'tours', 'explorar', 'transporte'] as const;
    Siete es lo que entra sin que el panel pase el alto del hero. */
 const RENGLONES = 7;
 
-type Grupo = { titulo: string; items: Categoria[] };
+/* `ruta` es a donde lleva el TITULO del grupo: la seccion entera. Viaja
+   pegada al titulo porque la continuacion de un grupo largo no lleva
+   ninguno de los dos. */
+type Grupo = { titulo: string; ruta: string | null; items: Categoria[] };
 
 /**
  * Reparte las categorías en columnas de alto parejo.
@@ -52,6 +55,7 @@ function enColumnas(grupos: Grupo[]): Grupo[][] {
   for (const grupo of grupos) {
     let items = grupo.items;
     let titulo = grupo.titulo;
+    let ruta = grupo.ruta;
 
     while (items.length > 0) {
       /* Si en la columna no queda espacio ni para el título y dos renglones,
@@ -62,10 +66,11 @@ function enColumnas(grupos: Grupo[]): Grupo[][] {
         usado = 0;
       }
       const cabe = Math.min(items.length, RENGLONES - usado - 1);
-      actual.push({ titulo, items: items.slice(0, cabe) });
+      actual.push({ titulo, ruta, items: items.slice(0, cabe) });
       usado += cabe + 1;
       items = items.slice(cabe);
       titulo = ''; // lo que sobra es continuación, no otra sección
+      ruta = null;  // y una continuación no se enlaza: el título ya lo hizo
       if (usado >= RENGLONES) {
         columnas.push(actual);
         actual = [];
@@ -127,9 +132,21 @@ export async function Barra({
   const conContenido = categorias.filter((c) => c.total > 0);
   const deSeccion = (seccion: string) => conContenido.filter((c) => c.seccion === seccion);
 
+  /* ⚠️ EL TITULO DEL GRUPO LLEVA A LA SECCION ENTERA. Tony: «cuando yo toco
+     arriba dónde comer deben salir todos, luego se filtra tocando el filtro;
+     aplica igual a las demás». "Comer" y "Dónde dormir" ya lo hacían —son
+     enlaces sueltos—, pero las cuatro del panel solo dejaban escoger UNA
+     categoría: no había forma de ver las 24 de "Qué hacer". Ahora el título
+     es la puerta a la lista completa, y de ahí se filtra con las pastillas.
+     `rutaDeSeccion` da la página de la sección, o su única categoría con
+     contenido cuando no alcanza para página propia. */
   const columnas = enColumnas(
     EN_EL_PANEL
-      .map((seccion) => ({ titulo: t(seccion, idioma), items: deSeccion(seccion) }))
+      .map((seccion) => ({
+        titulo: t(seccion, idioma),
+        ruta: rutaDeSeccion(seccion, idioma, categorias),
+        items: deSeccion(seccion),
+      }))
       .filter((g) => g.items.length > 0),
   );
 
@@ -180,7 +197,18 @@ export async function Barra({
                   <div key={`col-${i}`} className="mega-columna">
                     {columna.map((grupo, j) => (
                       <div key={`g-${i}-${j}`} className={grupo.titulo ? undefined : 'sigue'}>
-                        {grupo.titulo && <h2>{grupo.titulo}</h2>}
+                        {grupo.titulo && (
+                          <h2>
+                            {/* Con flecha porque un enlace que no se ve es un
+                                enlace que nadie toca. Y SIN conteo: sumar los
+                                de las pastillas daría de más desde que una
+                                tour puede estar en varias categorías, y un
+                                número inflado es peor que ninguno. */}
+                            {grupo.ruta
+                              ? <Link href={grupo.ruta}>{grupo.titulo} <span aria-hidden="true">&rarr;</span></Link>
+                              : grupo.titulo}
+                          </h2>
+                        )}
                         <ul>
                           {grupo.items.map((c) => (
                             <li key={c.categoria_id}>
@@ -278,7 +306,13 @@ export async function Barra({
                 <div className="plegado-cuerpo">
                   {columnas.flat().map((grupo, i) => (
                     <div key={`m-${i}`}>
-                      {grupo.titulo && <h3>{grupo.titulo}</h3>}
+                      {grupo.titulo && (
+                        <h3>
+                          {grupo.ruta
+                            ? <Link href={grupo.ruta}>{grupo.titulo} <span aria-hidden="true">&rarr;</span></Link>
+                            : grupo.titulo}
+                        </h3>
+                      )}
                       <div className="plegado-pastillas">
                         {grupo.items.map((c) => (
                           <Link key={c.categoria_id} href={`/${idioma}/${c.babosa}`}>
