@@ -2,7 +2,11 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { destinoActual, categoriasDe, categoriaEnCualquierIdioma, type Categoria, type Destino } from '@/lib/destino';
-import { fichasDelDirectorio, type EnElDirectorio } from '@/lib/directorio';
+import { fichasDelDirectorio, idsConEtiqueta, type EnElDirectorio } from '@/lib/directorio';
+import {
+  paginaDeEtiquetaPorBabosa, rutasDePaginaDeEtiqueta, paginasDeLaSeccion,
+  type PaginaDeEtiqueta,
+} from '@/lib/paginas-de-etiqueta';
 import { t, lugares, type Idioma } from '@/lib/idiomas';
 import { Barra } from '@/componentes/Barra';
 import { Pie } from '@/componentes/Pie';
@@ -37,6 +41,8 @@ type Vista = {
   seccion: string;
   /** La categoría abierta, o null cuando se ven TODAS las de la sección. */
   categoriaId: string | null;
+  /** La página de etiqueta abierta, si esto es una. Ver lib/paginas-de-etiqueta. */
+  etiqueta?: PaginaDeEtiqueta;
   /** Las rutas de esta misma página en cada idioma (hreflang y selector). */
   rutas: Alterna[];
 };
@@ -88,6 +94,23 @@ async function resolver(
       seccion,
       categoriaId: null,
       rutas: rutasDeSeccion(destino, seccion),
+    };
+  }
+
+  /* 2b. ¿Es una página de etiqueta? «Hoteles con vista al volcán».
+   *
+   * Va DESPUÉS de la categoría y de la sección a propósito: esas dos son
+   * datos de Tony y pueden llamarse como sea; estas direcciones las escribo
+   * yo y las puedo cambiar en un minuto. Si alguna vez chocaran, gana la
+   * suya. Ver lib/paginas-de-etiqueta.ts. */
+  const porEtiqueta = paginaDeEtiquetaPorBabosa(babosa, idioma);
+  if (porEtiqueta) {
+    return {
+      titulo: porEtiqueta.titulo[idioma] ?? porEtiqueta.titulo.es ?? '',
+      seccion: porEtiqueta.seccion,
+      categoriaId: null,
+      etiqueta: porEtiqueta,
+      rutas: rutasDePaginaDeEtiqueta(destino, porEtiqueta),
     };
   }
 
@@ -143,6 +166,23 @@ export async function generateMetadata({ params }: { params: Parametros }): Prom
       };
     }
 
+    /* Una página de etiqueta trae su propio título escrito —«Hoteles con
+       vista al volcán»— y no uno armado con la sección: la gracia de esta
+       página es justamente que el título calce con la búsqueda.
+       SIN conteo en la descripción, a propósito: sacarlo pediría el
+       directorio entero más la consulta de la etiqueta en CADA carga, y un
+       número no vale eso. El de las otras páginas sale de datos que ya
+       estaban pedidos. */
+    const etiq = paginaDeEtiquetaPorBabosa(categoria, idioma);
+    if (etiq) {
+      const nombre = etiq.titulo[idioma] ?? etiq.titulo.es ?? '';
+      return {
+        title: `${nombre} · ${destino.nombre}`,
+        description: `${nombre} · ${destino.nombre}, ${destino.pais_nombre}`,
+        alternates: alternativas(idioma, rutasDePaginaDeEtiqueta(destino, etiq)),
+      };
+    }
+
     const seccion = seccionPorBabosa(categoria, idioma);
     if (!seccion) return {};
     const total = categorias
@@ -180,9 +220,17 @@ export default async function Listado({ params }: { params: Parametros }) {
   const deLaSeccion = todas.filter((f) =>
     f.categorias.some((id) => seccionDe.get(id) === vista.seccion));
 
+  /* En una página de etiqueta se filtra la SECCIÓN por la etiqueta: «de los
+     25 lugares de dónde dormir, los 16 que tienen vista al volcán». */
+  const conLaEtiqueta = vista.etiqueta
+    ? await idsConEtiqueta(destino, vista.etiqueta.etiqueta)
+    : null;
+
   const fichas = (vista.categoriaId
     ? todas.filter((f) => f.categorias.includes(vista.categoriaId!))
-    : deLaSeccion
+    : conLaEtiqueta
+      ? deLaSeccion.filter((f) => conLaEtiqueta.has(f.id))
+      : deLaSeccion
   ).sort((a: EnElDirectorio, b: EnElDirectorio) =>
     Number(b.es_destacado) - Number(a.es_destacado) ||
     (b.promedio_calificacion ?? 0) - (a.promedio_calificacion ?? 0)
@@ -198,6 +246,13 @@ export default async function Listado({ params }: { params: Parametros }) {
   const conTodos = babosaSeccion !== null && hermanas.length >= MINIMO_CATEGORIAS_PARA_PAGINA;
   const rutaTodos = `/${idioma}/${babosaSeccion}`;
   const activa = { background: 'var(--blanco)', color: 'var(--negro)', borderColor: 'var(--blanco)' };
+
+  /* Los atajos solo se pintan donde se ve la sección entera o una de sus
+     páginas de etiqueta. Dentro de UNA categoría no: ahí el visitante ya
+     eligió «Hoteles», y ofrecerle «Hoteles con piscina» lo sacaría de su
+     filtro sin avisarle. Y solo los que existen en este idioma. */
+  const atajos = (vista.categoriaId === null ? paginasDeLaSeccion(vista.seccion) : [])
+    .filter((a) => Boolean(a.babosas[idioma]));
 
   return (
     <>
@@ -215,7 +270,11 @@ export default async function Listado({ params }: { params: Parametros }) {
               Comer y beber / Restaurantes. Es como está armado el sitio, y es
               la segunda forma —además de la pastilla— de llegar a la lista
               completa desde adentro de un filtro. */}
-          {conTodos && vista.categoriaId && (
+          {/* Tambien en una pagina de etiqueta: «Hoteles con vista al volcan»
+              cuelga de «Donde dormir» igual que «Hoteles». Sin esto la miga
+              saltaba de Inicio al titulo y la pagina quedaba colgando de la
+              nada, que es justo lo que las migas vienen a evitar. */}
+          {conTodos && (vista.categoriaId || vista.etiqueta) && (
             <>
               <Link href={rutaTodos}>{t(vista.seccion, idioma)}</Link>
               <span>/</span>
@@ -244,9 +303,12 @@ export default async function Listado({ params }: { params: Parametros }) {
 
           {hermanas.length > 1 && (
             <div style={{ display: 'flex', gap: 8, marginTop: 26, flexWrap: 'wrap' }}>
+              {/* `&& !vista.etiqueta`: en «Hoteles con vista al volcán» se ven
+                  16 de 25, así que pintar «Todos 25» como activo sería decir que
+                  no hay filtro puesto cuando sí lo hay. */}
               {conTodos && (
                 <Link href={rutaTodos} className="boton boton-linea"
-                      style={vista.categoriaId === null ? activa : undefined}>
+                      style={vista.categoriaId === null && !vista.etiqueta ? activa : undefined}>
                   {t('todos', idioma)} <span style={{ opacity: .5 }}>{deLaSeccion.length}</span>
                 </Link>
               )}
@@ -255,6 +317,24 @@ export default async function Listado({ params }: { params: Parametros }) {
                       className="boton boton-linea"
                       style={c.categoria_id === vista.categoriaId ? activa : undefined}>
                   {c.nombre} <span style={{ opacity: .5 }}>{c.total}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {/* LOS ATAJOS DE ETIQUETA. Sin un enlace desde algún lado, estas
+              páginas nacen huérfanas: nadie las encuentra navegando y Google
+              apenas les da valor. Van en su propia fila, debajo de las
+              pastillas de categoría, porque filtran por otra cosa —no por
+              qué es el lugar sino por qué tiene— y mezclarlas confundiría
+              las dos listas. Ver lib/paginas-de-etiqueta.ts. */}
+          {atajos.length > 0 && (
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+              {atajos.map((a) => (
+                <Link key={a.etiqueta} href={`/${idioma}/${a.babosas[idioma]}`}
+                      className="boton boton-linea"
+                      style={vista.etiqueta?.etiqueta === a.etiqueta ? activa : undefined}>
+                  {a.titulo[idioma] ?? a.titulo.es}
                 </Link>
               ))}
             </div>

@@ -80,6 +80,33 @@ type FilaTour = {
  * por eso.
  */
 /**
+ * Los ids de los negocios de este destino que llevan esta etiqueta.
+ *
+ * Para las páginas de etiqueta —«Hoteles con vista al volcán»—. Devuelve un
+ * `Set` y no una lista porque quien llama va a preguntarle una vez por cada
+ * ficha del directorio: con una lista eso sería recorrerla setenta veces.
+ *
+ * Solo negocios: `dst_negocio_etiqueta` no tiene tours, y las páginas de hoy
+ * cruzan con «dónde dormir», donde no hay ninguna. Si alguna vez una página
+ * cruzara con una sección que sí tiene tours, las tours simplemente no
+ * saldrían —no es que se rompa, es que no estarían etiquetadas—.
+ */
+export async function idsConEtiqueta(destino: Destino, etiqueta: string): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('dst_negocio_etiqueta')
+    .select('negocio_id, etiqueta:dst_etiqueta!inner(babosa), negocio:dst_negocio!inner(destino_id)')
+    .eq('etiqueta.babosa', etiqueta)
+    .eq('negocio.destino_id', destino.id);
+  if (error) {
+    /* El motivo al registro. Un Set vacío en silencio es una página que dice
+       «no hay lugares» cuando en realidad hay dieciseis. */
+    console.error('idsConEtiqueta:', etiqueta, error.message);
+    return new Set();
+  }
+  return new Set(((data ?? []) as { negocio_id: string }[]).map((f) => f.negocio_id));
+}
+
+/**
  * Las babosas de las tours publicadas de este destino.
  *
  * Para el mapa del sitio, que las tenia FUERA: con 310 direcciones adentro,

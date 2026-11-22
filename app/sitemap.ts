@@ -3,6 +3,7 @@ import { destinoActual, categoriasDe, negociosDe } from '@/lib/destino';
 import { guiasDe } from '@/lib/blog';
 import { experienciasDe } from '@/lib/experiencias';
 import { babosasDeToursPublicadas } from '@/lib/directorio';
+import { PAGINAS_DE_ETIQUETA } from '@/lib/paginas-de-etiqueta';
 import type { Idioma } from '@/lib/idiomas';
 import { BABOSA_DE_SECCION, babosaDeSeccion, MINIMO_CATEGORIAS_PARA_PAGINA } from '@/lib/secciones';
 
@@ -70,6 +71,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: 'monthly',
         priority: 0.7,
         alternates: { languages: idiomasDe((i) => `/${i}/tour/${babosa}`) },
+      });
+    }
+  }
+
+  /* Las páginas de etiqueta: «Hoteles con vista al volcán». Cada una con sus
+     hermanas de idioma declaradas, que es lo único que evita que las tres
+     compitan entre ellas por la misma búsqueda en tres idiomas. */
+  for (const pagina of PAGINAS_DE_ETIQUETA) {
+    for (const idioma of idiomas) {
+      const babosa = pagina.babosas[idioma];
+      if (!babosa) continue;
+      entradas.push({
+        url: `${base}/${idioma}/${babosa}`,
+        changeFrequency: 'weekly',
+        priority: 0.8,
+        alternates: { languages: idiomasDe((i) => {
+          const b = pagina.babosas[i];
+          return b ? `/${i}/${b}` : null;
+        }) },
       });
     }
   }
