@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { alternativas, mismasRutas } from '@/lib/seo';
 import { destinoActual, categoriasDe, cuposPremium } from '@/lib/destino';
 import { sesion } from '@/lib/supabase-sesion';
 import { misNegocios } from '@/lib/comercio';
@@ -20,6 +21,7 @@ export async function generateMetadata({ params }: { params: Parametros }): Prom
     return {
       title: t('sumar_titulo', idioma).replace('{destino}', destino.nombre),
       description: t('sumar_bajada', idioma).replace('{destino}', destino.nombre),
+      alternates: alternativas(idioma, mismasRutas(destino, '/sumar-negocio')),
     };
   } catch {
     return {};

@@ -79,6 +79,35 @@ type FilaTour = {
  * lista de categorías que la página YA pidió, así que no hay una consulta más
  * por eso.
  */
+/**
+ * Las babosas de las tours publicadas de este destino.
+ *
+ * Para el mapa del sitio, que las tenia FUERA: con 310 direcciones adentro,
+ * ni una era una tour. Una pagina que no esta en el mapa y que ademas se
+ * declaraba duplicada de la portada tenia dos razones distintas para no
+ * existir en Google.
+ *
+ * Devuelve UNA babosa por tour y no una por idioma a proposito: `dst_ruta`
+ * no tiene ni una fila de tour, asi que /es/tour/x, /en/tour/x y /pt/tour/x
+ * son la misma cola con otro prefijo.
+ */
+export async function babosasDeToursPublicadas(destino: Destino): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('dst_tour')
+    .select('babosa')
+    .eq('destino_id', destino.id)
+    .eq('estado', 'publicado');
+  if (error) {
+    /* El motivo al registro: un mapa que calla y devuelve de menos es como
+       se pierde medio catalogo sin que nadie lo note. */
+    console.error('babosasDeToursPublicadas:', error.message);
+    return [];
+  }
+  return ((data ?? []) as { babosa: string | null }[])
+    .map((t) => t.babosa)
+    .filter((b): b is string => Boolean(b));
+}
+
 export async function fichasDelDirectorio(
   destino: Destino,
   idioma: Idioma,

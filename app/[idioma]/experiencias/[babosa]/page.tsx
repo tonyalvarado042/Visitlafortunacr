@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { alternativas, mismasRutas } from '@/lib/seo';
 import { destinoActual, categoriasDe } from '@/lib/destino';
 import { experienciaPorBabosa } from '@/lib/experiencias';
 import { htmlDeConfianza } from '@/lib/html-de-confianza';
@@ -24,6 +25,8 @@ export async function generateMetadata({ params }: { params: Parametros }): Prom
       title: `${exp.titulo} · ${destino.nombre}`,
       description: exp.resumen ?? exp.subtitulo ?? undefined,
       openGraph: exp.imagen_url ? { images: [exp.imagen_url] } : undefined,
+      /* Igual que las tours: una sola babosa para los tres idiomas. */
+      alternates: alternativas(idioma, mismasRutas(destino, `/experiencias/${babosa}`)),
     };
   } catch {
     return {};

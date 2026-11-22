@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { destinoActual, categoriasDe, negociosDe } from '@/lib/destino';
 import { guiasDe } from '@/lib/blog';
 import { experienciasDe } from '@/lib/experiencias';
+import { babosasDeToursPublicadas } from '@/lib/directorio';
 import type { Idioma } from '@/lib/idiomas';
 import { BABOSA_DE_SECCION, babosaDeSeccion, MINIMO_CATEGORIAS_PARA_PAGINA } from '@/lib/secciones';
 
@@ -53,6 +54,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         changeFrequency: cola === '' ? 'daily' : 'weekly',
         priority: cola === '' ? 1 : 0.7,
         alternates: { languages: idiomasDe((i) => `/${i}${cola}`) },
+      });
+    }
+  }
+
+  /* LAS TOURS. Estaban fuera del mapa: 310 direcciones y ni una era una
+     tour, aunque son las paginas que mas directo se venden. Se piden UNA
+     vez y no por idioma porque la babosa de una tour no cambia de idioma
+     —`dst_ruta` no tiene ni una fila de tour—, asi que las tres
+     direcciones son la misma cola con otro prefijo. */
+  for (const babosa of await babosasDeToursPublicadas(destino)) {
+    for (const idioma of idiomas) {
+      entradas.push({
+        url: `${base}/${idioma}/tour/${babosa}`,
+        changeFrequency: 'monthly',
+        priority: 0.7,
+        alternates: { languages: idiomasDe((i) => `/${i}/tour/${babosa}`) },
       });
     }
   }

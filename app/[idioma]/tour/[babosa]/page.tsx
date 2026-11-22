@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { alternativas, mismasRutas } from '@/lib/seo';
 import { destinoActual, categoriasDe, tourPorBabosa } from '@/lib/destino';
 import { fichasDelDirectorio, alAzarDelDirectorio } from '@/lib/directorio';
 import { TarjetaNegocio } from '@/componentes/TarjetaNegocio';
@@ -53,7 +54,15 @@ export async function generateMetadata({ params }: { params: Parametros }): Prom
        el buscador se pierde justo donde se decide el clic. */
     const tour = await tourPorBabosa(destino, babosa, idioma);
     if (!tour) return {};
-    return { title: tour.nombre, description: tour.resumen ?? undefined };
+    return {
+      title: tour.nombre,
+      description: tour.resumen ?? undefined,
+      /* La babosa de una tour es UNA sola para los tres idiomas —`dst_ruta`
+         no tiene ni una fila de tour— asi que las tres direcciones son la
+         misma cola con otro prefijo. Comprobado: /es, /en y /pt responden
+         200 con la misma babosa. */
+      alternates: alternativas(idioma, mismasRutas(destino, `/tour/${tour.babosa}`)),
+    };
   } catch {
     return {};
   }

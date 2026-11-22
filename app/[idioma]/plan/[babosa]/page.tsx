@@ -45,10 +45,20 @@ async function planPorBabosa(babosa: string) {
 const uno = <T,>(x: T | T[] | null | undefined): T | null => (Array.isArray(x) ? x[0] ?? null : x ?? null);
 
 export async function generateMetadata({ params }: { params: Parametros }): Promise<Metadata> {
-  const { babosa } = await params;
+  const { idioma, babosa } = await params;
   const plan = await planPorBabosa(babosa);
   if (!plan) return {};
-  return { title: plan.titulo, description: plan.resumen ?? undefined, robots: { index: false } };
+  return {
+    title: plan.titulo,
+    description: plan.resumen ?? undefined,
+    robots: { index: false },
+    /* ⚠️ `noindex` MAS una canonica que apunta a OTRA pagina es una trampa
+       conocida: Google puede llevarse el «no me indexes» a la pagina
+       apuntada. Heredando la del layout, estos planes le estaban diciendo
+       «no indexes la portada». Apunta a si misma y el noindex se queda
+       donde tiene que quedarse. */
+    alternates: { canonical: `/${idioma}/plan/${babosa}` },
+  };
 }
 
 export default async function PaginaPlan({ params }: { params: Parametros }) {

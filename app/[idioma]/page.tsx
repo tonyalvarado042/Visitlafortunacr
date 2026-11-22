@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { destinoActual, categoriasDe, negociosDe, destacadosDe, lemaDe, type Negocio, type Categoria } from '@/lib/destino';
 import { fichasDelDirectorio } from '@/lib/directorio';
 import { rutaDeSeccion } from '@/lib/secciones';
+import { alternativas, mismasRutas } from '@/lib/seo';
+import type { Metadata } from 'next';
 import { t, lugares, esIdioma, type Idioma } from '@/lib/idiomas';
 import { Barra } from '@/componentes/Barra';
 import { Pie } from '@/componentes/Pie';
@@ -38,6 +40,22 @@ const AMBIENTE_NEUTRO = 'linear-gradient(160deg,#141414 0%,#0B0B0B 68%)';
 
 /* El mosaico: dos piezas grandes arriba y tres abajo, como en el diseño. */
 const FORMA = ['g-6 alta', 'g-6 alta', 'g-4', 'g-4', 'g-4'];
+
+/* La canonica de la portada vivia en el layout, donde se la ponia a TODO el
+   sitio. Vive aca, que es la unica pagina a la que le corresponde. El titulo
+   y la descripcion siguen saliendo del layout: Next junta campo por campo. */
+export async function generateMetadata({ params }: {
+  params: Promise<{ idioma: Idioma }>;
+}): Promise<Metadata> {
+  const { idioma } = await params;
+  if (!esIdioma(idioma)) return {};
+  try {
+    const destino = await destinoActual();
+    return { alternates: alternativas(idioma, mismasRutas(destino, '')) };
+  } catch {
+    return {};
+  }
+}
 
 export default async function Portada({ params, searchParams }: {
   params: Promise<{ idioma: Idioma }>;
@@ -100,6 +118,11 @@ export default async function Portada({ params, searchParams }: {
      ningún lado. Ahora lleva a la sección entera, o no se pinta. */
   const aDormir = rutaDeSeccion('donde_dormir', idioma, categorias);
   const aComer = rutaDeSeccion('comer_beber', idioma, categorias);
+  /* La tira «Que hacer» mandaba a `?ver=todo` —el DIRECTORIO ENTERO, con
+     hoteles y restaurantes adentro— bajo un rotulo que dice «Que hacer», y
+     encima prometiendo el numero de todo el directorio. Sus dos hermanas de
+     abajo ya mandaban a su seccion. Ahora las tres hacen lo mismo. */
+  const aQueHacer = rutaDeSeccion('que_hacer', idioma, categorias);
 
   /* Para cada categoría del mosaico, un negocio suyo le presta el resumen Y la
      foto: así la portada dice algo concreto y enseña un lugar real, en vez de
@@ -170,9 +193,11 @@ export default async function Portada({ params, searchParams }: {
               <span className="rotulo">{t('que_hacer', idioma)}</span>
               <h2>{t('nadie_se_salta', idioma)}</h2>
             </div>
-            <Link className="enlace-mas" href={`/${idioma}?ver=todo`}>
-              {negocios.length} {lugares(negocios.length, idioma)} →
-            </Link>
+            {aQueHacer && (
+              <Link className="enlace-mas" href={aQueHacer}>
+                {t('ver_todo', idioma)} →
+              </Link>
+            )}
           </div>
 
           <div className="rejilla-hacer">

@@ -2,7 +2,6 @@ import { notFound, redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { destinoActual, lemaDe } from '@/lib/destino';
 import { esIdioma, type Idioma } from '@/lib/idiomas';
-import { alternativas, mismasRutas } from '@/lib/seo';
 import type { Metadata } from 'next';
 import { Concierge } from '@/componentes/Concierge';
 import { presentacionDelConcierge } from '@/lib/concierge';
@@ -28,7 +27,22 @@ export async function generateMetadata({
       /* metadataBase convierte las rutas relativas de abajo en direcciones
          completas. Sin el, hreflang sale con "/en" y Google lo ignora. */
       metadataBase: new URL(`https://${destino.dominio}`),
-      alternates: alternativas(idioma as Idioma, mismasRutas(destino, '')),
+      /* ⚠️ ACA NO VA `alternates`, Y ES A PROPOSITO.
+       *
+       * Estuvo aca y le ponia a TODAS las paginas del sitio la canonica de
+       * la PORTADA. O sea que /es/tour/hanging-bridges-mistico-park le
+       * declaraba a Google «soy un duplicado de /es, indexa esa». Y Google
+       * le hace caso: la tour no es que apareciera mal, es que estaba
+       * PIDIENDO que la sacaran, y de paso le regalaba su fuerza a la
+       * portada. Lo mismo las experiencias, sumar-negocio y los planes.
+       *
+       * No era que faltara: estaba puesta y estaba mal, que es peor —una
+       * canonica ausente Google la resuelve sola apuntando a la propia
+       * pagina, que es justo lo que uno quiere—.
+       *
+       * La portada declara la suya en page.tsx. Las demas, la suya. Si
+       * alguna se olvida, se queda SIN canonica, que no rompe nada; antes
+       * se quedaba con una equivocada y nadie se enteraba. */
       /* El ícono de la pestaña sale del destino, igual que el logo de la
          barra. Si no tiene uno propio manda el app/icon.png del repo, que
          además cubre lo que vive fuera de /[idioma] —el panel, los errores—
