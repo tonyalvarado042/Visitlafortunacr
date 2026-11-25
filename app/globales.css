@@ -1966,7 +1966,14 @@ footer { border-top: 1px solid var(--borde); padding: 32px 40px 86px; margin-top
   /* Panel grande: el concierge arma itinerarios de varios dias y antes se leia
      por una rendija de 380x560. Sigue anclado abajo a la derecha en escritorio
      y pasa a pantalla completa en telefono (mas abajo). */
-  width: min(720px, calc(100vw - 44px)); height: min(820px, calc(100vh - 44px));
+  /* ⚠️ `dvh` y no `vh`. En el navegador de un móvil o una tablet, `100vh`
+     es el alto de la ventana CON las barras del navegador escondidas —o sea,
+     más de lo que el visitante ve—. El panel sale más alto que la pantalla,
+     y como está anclado abajo, lo que se sale es el borde de ARRIBA: la
+     cabecera, donde vive el botón de cerrar. `dvh` sí es lo que se ve.
+     El resto del sitio ya usaba `dvh` (`.comercio`, el visor de fotos); este
+     panel se había quedado atrás. */
+  width: min(720px, calc(100vw - 44px)); height: min(820px, calc(100dvh - 44px));
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--carbon); border: 1px solid var(--borde); border-radius: 14px;
   box-shadow: 0 24px 60px rgba(0,0,0,.6);
@@ -1978,6 +1985,30 @@ footer { border-top: 1px solid var(--borde); padding: 32px 40px 86px; margin-top
 @keyframes concierge-abre {
   from { opacity: 0; transform: translateY(16px) scale(.96); }
   to   { opacity: 1; transform: none; }
+}
+
+/* ⚠️ EL CINTURÓN: en una ventana que no da para los 820px del panel, se ata
+ * también ARRIBA y el alto lo calcula el navegador.
+ *
+ * `dvh` arriba arregla la causa conocida, pero esto arregla la FAMILIA: con
+ * `top` y `bottom` puestos, el borde de arriba queda a 22px del tope de la
+ * pantalla **por construcción**, sin que ninguna unidad de alto tenga que
+ * decir la verdad. Si un navegador calcula raro, el panel sale más bajo —no
+ * descabezado—.
+ *
+ * Importa porque la cabecera no es decoración: es la única parte del panel
+ * con el botón de cerrar. Perderla de vista es quedar encerrado en el chat.
+ * Reportado por Tony el 24 de noviembre de 2026 en iPad, con el chat abierto
+ * y sin cabecera a la vista.
+ *
+ * 880px y no 864 (820 + 22 + 22): el margen de sobra evita que el panel se
+ * quede a un pelo del borde justo en el límite.
+ *
+ * Va ANTES de la regla de teléfono (`max-width: 560px`), que pone `inset: 0`
+ * y tiene que seguir ganando: en teléfono el chat es la pantalla entera y no
+ * lleva estos márgenes. */
+@media (max-height: 880px) {
+  .concierge { top: 22px; height: auto; }
 }
 .concierge header {
   display: flex; align-items: center; gap: 12px;

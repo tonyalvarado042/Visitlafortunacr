@@ -139,6 +139,7 @@ export function Concierge({
   const identificador = useRef<string>('');
   const ultimoRecibido = useRef<string | null>(null);
   const fondo = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     identificador.current = identificadorLocal();
@@ -193,6 +194,35 @@ export function Concierge({
   /* Abrir el chat apaga el gancho, siempre. */
   useEffect(() => {
     if (abierto) setGancho(false);
+  }, [abierto]);
+
+  /* ⚠️ TOCAR FUERA TAMBIÉN CIERRA, y no es una comodidad: es la segunda
+     salida.
+
+     La × del encabezado era la ÚNICA forma de cerrar este panel —no hay
+     Escape, no es un <dialog>, no había fondo que recibiera el toque—. El 24
+     de noviembre de 2026 Tony lo abrió en un iPad, la cabecera quedó fuera de
+     la pantalla y el chat ya no se podía cerrar: el visitante queda encerrado
+     y lo único que le queda es recargar la página.
+
+     El CSS ya no deja que la cabecera se salga. Esto es para la próxima vez
+     que algo la tape —un teclado, una barra, un navegador que todavía no
+     existe—: cerrar deja de depender de que un botón concreto esté a la
+     vista, que es lo que lo volvía un único punto de falla.
+
+     `pointerdown` y no `click`: con el dedo responde al apoyarlo, sin esperar
+     a que lo levante. Y el efecto solo existe mientras el chat esté abierto,
+     así que el toque que lo ABRIÓ ya pasó cuando este oyente se registra —si
+     escuchara siempre, el chat se cerraría solo al abrirse—. */
+  useEffect(() => {
+    if (!abierto) return;
+    function tocoFuera(evento: PointerEvent) {
+      const donde = evento.target as Node | null;
+      if (!donde || panel.current?.contains(donde)) return;
+      setAbierto(false);
+    }
+    document.addEventListener('pointerdown', tocoFuera);
+    return () => document.removeEventListener('pointerdown', tocoFuera);
   }, [abierto]);
 
   /* Y mientras el chat este abierto, nadie mas le tapa la pantalla: ni la
@@ -310,7 +340,7 @@ export function Concierge({
       </button>
 
       {abierto && (
-        <section className="concierge" aria-label={t('concierge_titulo', idioma)}>
+        <section ref={panel} className="concierge" aria-label={t('concierge_titulo', idioma)}>
           <header>
             <span className="concierge-boton-cara">
               <Cara quien={presenta} tamano={42} />
